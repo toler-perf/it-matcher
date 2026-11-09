@@ -1,0 +1,92 @@
+# IT Matcher
+
+Telegram-бот для поиска co-founder для IT-проектов.
+
+## Стек
+
+- Python 3.12 (управление через [uv](https://docs.astral.sh/uv/))
+- aiogram 3.x (long polling)
+- PostgreSQL
+- SQLAlchemy 2.0 (async) + asyncpg
+- Alembic (миграции)
+- pydantic-settings (конфигурация)
+
+## Требования
+
+- [uv](https://docs.astral.sh/uv/getting-started/installation/)
+- Docker и Docker Compose (для локальной PostgreSQL)
+
+## Установка
+
+```bash
+uv sync
+```
+
+## Конфигурация
+
+Скопируйте пример окружения и заполните `BOT_TOKEN`:
+
+```bash
+cp .env.example .env
+```
+
+Переменные:
+
+| Переменная | Описание | По умолчанию |
+| --- | --- | --- |
+| `BOT_TOKEN` | Токен Telegram-бота (обязательно) | — |
+| `DATABASE_URL` | DSN PostgreSQL для asyncpg | `postgresql+asyncpg://it_matcher:it_matcher@localhost:5432/it_matcher` |
+| `LOG_LEVEL` | Уровень логирования | `INFO` |
+| `DEFAULT_LANGUAGE` | Язык интерфейса по умолчанию | `ru` |
+
+## База данных
+
+Запустить PostgreSQL:
+
+```bash
+docker compose up -d postgres
+```
+
+Применить миграции:
+
+```bash
+uv run alembic upgrade head
+```
+
+## Запуск бота
+
+```bash
+uv run it-matcher
+```
+
+или
+
+```bash
+uv run python -m it_matcher.main
+```
+
+## Запуск в Docker Compose
+
+```bash
+docker compose up --build
+```
+
+Внутри Compose `DATABASE_URL` автоматически указывает на сервис `postgres`.
+
+## Разработка
+
+```bash
+uv run ruff check .
+uv run mypy src
+uv run pytest
+```
+
+## Структура проекта
+
+```
+src/it_matcher/
+├── main.py          # точка входа, long polling
+├── config.py        # настройки из окружения
+├── logging.py       # конфигурация логирования
+└── db/              # модели и сессии SQLAlchemy (следующий этап)
+```
