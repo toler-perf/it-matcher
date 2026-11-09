@@ -45,6 +45,7 @@ class User(Base):
 
     tg_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
     username: Mapped[str | None] = mapped_column(String(64), index=True)
+    name: Mapped[str | None] = mapped_column(String(100))
     language_code: Mapped[Language] = mapped_column(
         Enum(
             Language,

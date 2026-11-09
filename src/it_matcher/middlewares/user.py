@@ -35,7 +35,7 @@ class UserMiddleware(BaseMiddleware):
             and not telegram_user.is_bot
         ):
             repository = UserRepository(session)
-            await repository.upsert(
+            db_user = await repository.upsert(
                 tg_id=telegram_user.id,
                 username=telegram_user.username,
                 language_code=resolve_language(
@@ -43,5 +43,6 @@ class UserMiddleware(BaseMiddleware):
                     self._default_language,
                 ),
             )
+            data["db_user"] = db_user
 
         return await handler(event, data)

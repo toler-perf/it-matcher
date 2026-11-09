@@ -100,6 +100,7 @@ uv run alembic upgrade head
 ```
 src/it_matcher/
 ├── main.py              # точка входа, long polling
+├── bot.py               # сборка Dispatcher, middleware и роутеров
 ├── config.py            # настройки из окружения
 ├── logging.py           # конфигурация логирования
 ├── db/
@@ -107,10 +108,25 @@ src/it_matcher/
 │   ├── enums.py         # Language, Role
 │   ├── models.py        # users, projects, likes, matches, viewed_profiles
 │   └── session.py       # async engine и session factory
+├── i18n/
+│   ├── translator.py    # Translator и загрузка словарей
+│   ├── middleware.py    # выбор языка для каждого update
+│   └── locales/         # ru.json, en.json
+├── keyboards/           # callback-данные, inline и reply клавиатуры
+├── states/              # FSM-состояния
+├── handlers/            # start, onboarding, common, placeholders
 ├── middlewares/
 │   ├── db.py            # сессия БД на каждый update
 │   └── user.py          # upsert пользователя (username, язык)
-└── repositories/
-    └── users.py         # доступ к данным пользователей
+├── repositories/        # users, projects
+├── services/            # бизнес-логика онбординга
+└── utils/               # валидация ввода
 alembic/                 # окружение и версии миграций
 ```
+
+## Онбординг
+
+`/start` запускает FSM-цепочку: язык → имя → фото → о себе → роль →
+наличие проекта → данные проекта (при наличии) → кого ищет пользователь.
+После завершения открывается главное меню. `/cancel` сбрасывает текущий шаг,
+`/menu` открывает меню, `/help` показывает список команд.
