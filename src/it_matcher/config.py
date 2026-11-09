@@ -3,7 +3,7 @@ from functools import lru_cache
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-_DEFAULT_DATABASE_URL = "postgresql+asyncpg://it_matcher:it_matcher@localhost:5432/it_matcher"
+_DEFAULT_DATABASE_URL = "postgresql+asyncpg://it_matcher:it_matcher@localhost:5433/it_matcher"
 
 
 class Settings(BaseSettings):

@@ -35,7 +35,7 @@ cp .env.example .env
 | Переменная | Описание | По умолчанию |
 | --- | --- | --- |
 | `BOT_TOKEN` | Токен Telegram-бота (обязательно) | — |
-| `DATABASE_URL` | DSN PostgreSQL для asyncpg | `postgresql+asyncpg://it_matcher:it_matcher@localhost:5432/it_matcher` |
+| `DATABASE_URL` | DSN PostgreSQL для asyncpg | `postgresql+asyncpg://it_matcher:it_matcher@localhost:5433/it_matcher` |
 | `LOG_LEVEL` | Уровень логирования | `INFO` |
 | `DEFAULT_LANGUAGE` | Язык интерфейса по умолчанию | `ru` |
 
@@ -81,12 +81,36 @@ uv run mypy src
 uv run pytest
 ```
 
+## Миграции
+
+Создать новую миграцию после изменения моделей:
+
+```bash
+uv run alembic revision --autogenerate -m "describe change"
+```
+
+Применить миграции:
+
+```bash
+uv run alembic upgrade head
+```
+
 ## Структура проекта
 
 ```
 src/it_matcher/
-├── main.py          # точка входа, long polling
-├── config.py        # настройки из окружения
-├── logging.py       # конфигурация логирования
-└── db/              # модели и сессии SQLAlchemy (следующий этап)
+├── main.py              # точка входа, long polling
+├── config.py            # настройки из окружения
+├── logging.py           # конфигурация логирования
+├── db/
+│   ├── base.py          # DeclarativeBase и naming convention
+│   ├── enums.py         # Language, Role
+│   ├── models.py        # users, projects, likes, matches, viewed_profiles
+│   └── session.py       # async engine и session factory
+├── middlewares/
+│   ├── db.py            # сессия БД на каждый update
+│   └── user.py          # upsert пользователя (username, язык)
+└── repositories/
+    └── users.py         # доступ к данным пользователей
+alembic/                 # окружение и версии миграций
 ```
