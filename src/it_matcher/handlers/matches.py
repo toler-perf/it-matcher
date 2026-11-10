@@ -43,6 +43,7 @@ async def _send_message_card(
         translator,
         markup,
         header=_header(translator, index=index, total=total),
+        show_username=True,
     )
 
 
@@ -77,7 +78,14 @@ async def _render_at(
     header = _header(translator, index=index, total=len(items))
 
     if isinstance(callback.message, Message):
-        await send_card(callback.message, candidate, translator, markup, header=header)
+        await send_card(
+            callback.message,
+            candidate,
+            translator,
+            markup,
+            header=header,
+            show_username=True,
+        )
     elif callback.bot is not None:
         await send_card_to_chat(
             callback.bot,
@@ -86,6 +94,7 @@ async def _render_at(
             translator,
             markup,
             header=header,
+            show_username=True,
         )
 
 

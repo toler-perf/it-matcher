@@ -37,7 +37,7 @@ def build_profile_caption(
     project: Project | None,
     translator: Translator,
     *,
-    show_username: bool = True,
+    show_username: bool = False,
     header: str | None = None,
 ) -> str:
     role = (

@@ -16,12 +16,14 @@ def build_card_caption(
     translator: Translator,
     *,
     header: str | None = None,
+    show_username: bool = False,
 ) -> str:
     return build_profile_caption(
         candidate.user,
         candidate.project,
         translator,
         header=header,
+        show_username=show_username,
     )
 
 
@@ -32,8 +34,14 @@ async def send_card(
     reply_markup: InlineKeyboardMarkup,
     *,
     header: str | None = None,
+    show_username: bool = False,
 ) -> None:
-    caption = build_card_caption(candidate, translator, header=header)
+    caption = build_card_caption(
+        candidate,
+        translator,
+        header=header,
+        show_username=show_username,
+    )
     if candidate.user.photo_file_id:
         try:
             await message.answer_photo(
@@ -59,8 +67,14 @@ async def send_card_to_chat(
     reply_markup: InlineKeyboardMarkup,
     *,
     header: str | None = None,
+    show_username: bool = False,
 ) -> None:
-    caption = build_card_caption(candidate, translator, header=header)
+    caption = build_card_caption(
+        candidate,
+        translator,
+        header=header,
+        show_username=show_username,
+    )
     if candidate.user.photo_file_id:
         try:
             await bot.send_photo(
