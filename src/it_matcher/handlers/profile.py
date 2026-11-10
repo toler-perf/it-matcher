@@ -1,12 +1,7 @@
 from aiogram import Router
 from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
-from aiogram.types import (
-    CallbackQuery,
-    InaccessibleMessage,
-    InlineKeyboardMarkup,
-    Message,
-)
+from aiogram.types import CallbackQuery, InaccessibleMessage, Message
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from it_matcher.db.enums import Role
@@ -24,23 +19,13 @@ from it_matcher.repositories.projects import ProjectRepository
 from it_matcher.services import is_onboarded
 from it_matcher.states import ProfileStates
 from it_matcher.utils import build_profile_caption, normalize_url
+from it_matcher.utils.telegram import (
+    edit_or_send,
+    safe_edit_caption,
+    safe_edit_text,
+)
 
 router = Router(name="profile")
-
-
-async def _edit_message(
-    callback: CallbackQuery,
-    text: str,
-    reply_markup: InlineKeyboardMarkup | None = None,
-) -> None:
-    if isinstance(callback.message, Message):
-        await callback.message.edit_text(text, reply_markup=reply_markup)
-    elif callback.bot is not None:
-        await callback.bot.send_message(
-            callback.from_user.id,
-            text,
-            reply_markup=reply_markup,
-        )
 
 
 async def _send_profile(
@@ -85,11 +70,12 @@ async def _update_profile_message(
     markup = profile_keyboard(translator, user)
     if isinstance(message, Message):
         if message.photo:
-            await message.edit_caption(caption=caption, reply_markup=markup)
+            updated = await safe_edit_caption(message, caption, markup)
         else:
-            await message.edit_text(caption, reply_markup=markup)
-    else:
-        await _send_profile(message, user, project, translator)
+            updated = await safe_edit_text(message, caption, markup)
+        if updated:
+            return
+    await _send_profile(message, user, project, translator)
 
 
 @router.message(Command("profile"))
@@ -125,7 +111,7 @@ async def profile_callback(
 
     if action == "edit":
         project = await projects.get_by_user(db_user.tg_id)
-        await _edit_message(
+        await edit_or_send(
             callback,
             translator("profile.edit.title"),
             edit_menu_keyboard(translator, project is not None),
@@ -140,23 +126,23 @@ async def profile_callback(
         await _send_profile_from_callback(callback, db_user, project, translator)
     elif action == "edit_name":
         await state.set_state(ProfileStates.name)
-        await _edit_message(callback, translator("profile.edit.name_prompt"))
+        await edit_or_send(callback, translator("profile.edit.name_prompt"))
     elif action == "edit_photo":
         await state.set_state(ProfileStates.photo)
-        await _edit_message(callback, translator("profile.edit.photo_prompt"))
+        await edit_or_send(callback, translator("profile.edit.photo_prompt"))
     elif action == "edit_bio":
         await state.set_state(ProfileStates.bio)
-        await _edit_message(callback, translator("profile.edit.bio_prompt"))
+        await edit_or_send(callback, translator("profile.edit.bio_prompt"))
     elif action == "edit_role":
         await state.set_state(ProfileStates.role)
-        await _edit_message(
+        await edit_or_send(
             callback,
             translator("profile.edit.role_prompt"),
             role_keyboard(translator),
         )
     elif action == "edit_looking_for":
         await state.set_state(ProfileStates.looking_for_role)
-        await _edit_message(
+        await edit_or_send(
             callback,
             translator("profile.edit.looking_for_prompt"),
             role_keyboard(translator),
@@ -170,7 +156,7 @@ async def profile_callback(
         )
         await state.set_state(ProfileStates.project_name)
         current = project.name if project else translator("profile.empty")
-        await _edit_message(
+        await edit_or_send(
             callback,
             translator("profile.edit.project_name_prompt", current=current),
         )

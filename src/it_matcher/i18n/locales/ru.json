@@ -1,6 +1,7 @@
 {
   "common.commands.cancelled": "Действие отменено.",
   "common.commands.help": "Доступные команды:\n/start — начать заново\n/menu — главное меню\n/cancel — отменить текущее действие",
+  "common.errors.unexpected": "Что-то пошло не так. Попробуйте ещё раз.",
   "onboarding.language.prompt": "Выберите язык интерфейса:",
   "onboarding.language.ru": "Русский",
   "onboarding.language.en": "English",

@@ -1,6 +1,6 @@
 from aiogram import Router
 from aiogram.fsm.context import FSMContext
-from aiogram.types import CallbackQuery, InlineKeyboardMarkup, Message
+from aiogram.types import CallbackQuery, Message
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from it_matcher.db.enums import Language, Role
@@ -17,23 +17,9 @@ from it_matcher.keyboards import (
 from it_matcher.services import OnboardingService, ProjectData
 from it_matcher.states import OnboardingStates
 from it_matcher.utils import normalize_url
+from it_matcher.utils.telegram import edit_or_send, safe_send_message
 
 router = Router(name="onboarding")
-
-
-async def _edit_message(
-    callback: CallbackQuery,
-    text: str,
-    reply_markup: InlineKeyboardMarkup | None = None,
-) -> None:
-    if isinstance(callback.message, Message):
-        await callback.message.edit_text(text, reply_markup=reply_markup)
-    elif callback.bot is not None:
-        await callback.bot.send_message(
-            callback.from_user.id,
-            text,
-            reply_markup=reply_markup,
-        )
 
 
 @router.callback_query(LanguageCallback.filter(), OnboardingStates.language)
@@ -53,7 +39,7 @@ async def choose_language(
     translator = get_translator(language)
 
     await state.set_state(OnboardingStates.name)
-    await _edit_message(callback, translator("onboarding.name.prompt"))
+    await edit_or_send(callback, translator("onboarding.name.prompt"))
     await callback.answer()
 
 
@@ -122,7 +108,7 @@ async def choose_role(
 
     await state.update_data(role=role.value)
     await state.set_state(OnboardingStates.has_project)
-    await _edit_message(
+    await edit_or_send(
         callback,
         translator("onboarding.has_project.prompt"),
         has_project_keyboard(translator),
@@ -142,10 +128,10 @@ async def choose_has_project(
 
     if has_project:
         await state.set_state(OnboardingStates.project_name)
-        await _edit_message(callback, translator("onboarding.project.name.prompt"))
+        await edit_or_send(callback, translator("onboarding.project.name.prompt"))
     else:
         await state.set_state(OnboardingStates.looking_for_role)
-        await _edit_message(
+        await edit_or_send(
             callback,
             translator("onboarding.looking_for.prompt"),
             role_keyboard(translator),
@@ -224,7 +210,7 @@ async def choose_looking_for_role(
     required = ("name", "photo_file_id", "bio", "role", "has_project")
     if any(key not in data for key in required):
         await state.clear()
-        await _edit_message(callback, translator("common.commands.cancelled"))
+        await edit_or_send(callback, translator("common.commands.cancelled"))
         await callback.answer()
         return
 
@@ -249,13 +235,14 @@ async def choose_looking_for_role(
     )
 
     await state.clear()
-    await _edit_message(callback, translator("onboarding.completed"))
+    await edit_or_send(callback, translator("onboarding.completed"))
 
     if callback.bot is not None:
-        await callback.bot.send_message(
+        await safe_send_message(
+            callback.bot,
             callback.from_user.id,
             translator("menu.title"),
-            reply_markup=main_menu_keyboard(translator),
+            main_menu_keyboard(translator),
         )
 
     await callback.answer()

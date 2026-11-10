@@ -1,6 +1,7 @@
 {
   "common.commands.cancelled": "Action cancelled.",
   "common.commands.help": "Available commands:\n/start — start over\n/menu — main menu\n/cancel — cancel the current action",
+  "common.errors.unexpected": "Something went wrong. Please try again.",
   "onboarding.language.prompt": "Choose the interface language:",
   "onboarding.language.ru": "Русский",
   "onboarding.language.en": "English",

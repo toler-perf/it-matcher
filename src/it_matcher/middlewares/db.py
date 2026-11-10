@@ -20,8 +20,8 @@ class DbSessionMiddleware(BaseMiddleware):
             data["session"] = session
             try:
                 result = await handler(event, data)
+                await session.commit()
             except Exception:
                 await session.rollback()
                 raise
-            await session.commit()
             return result
