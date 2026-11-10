@@ -26,3 +26,8 @@ class LikeActionCallback(CallbackData, prefix="like"):
     action: str
     index: int
     target_id: int | None = None
+
+
+class MatchesNavCallback(CallbackData, prefix="matches"):
+    action: str
+    index: int

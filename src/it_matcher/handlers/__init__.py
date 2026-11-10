@@ -3,9 +3,9 @@ from aiogram import Router
 from it_matcher.handlers import (
     common,
     likes,
+    matches,
     matching,
     onboarding,
-    placeholders,
     profile,
     start,
 )
@@ -17,7 +17,7 @@ routers: list[Router] = [
     profile.router,
     matching.router,
     likes.router,
-    placeholders.router,
+    matches.router,
 ]
 
 __all__ = ["routers"]

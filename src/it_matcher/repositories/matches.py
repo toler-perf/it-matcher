@@ -1,10 +1,11 @@
 from dataclasses import dataclass
 
-from sqlalchemy import select
+from sqlalchemy import case, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from it_matcher.db.models import Match
+from it_matcher.db.models import Match, Project, User
+from it_matcher.repositories.matching import CandidateView
 
 
 @dataclass(slots=True)
@@ -46,3 +47,24 @@ class MatchRepository:
             ),
         )
         return result.scalar_one_or_none()
+
+    async def list_for(self, *, viewer_id: int) -> list[CandidateView]:
+        other_id = case(
+            (Match.user1_id == viewer_id, Match.user2_id),
+            else_=Match.user1_id,
+        )
+        stmt = (
+            select(User, Project)
+            .select_from(Match)
+            .join(User, User.tg_id == other_id)
+            .outerjoin(Project, Project.user_id == User.tg_id)
+            .where(
+                or_(
+                    Match.user1_id == viewer_id,
+                    Match.user2_id == viewer_id,
+                ),
+            )
+            .order_by(Match.created_at.asc(), Match.id.asc())
+        )
+        rows = (await self._session.execute(stmt)).all()
+        return [CandidateView(user=user, project=project) for user, project in rows]

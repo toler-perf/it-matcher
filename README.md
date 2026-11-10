@@ -114,13 +114,13 @@ src/it_matcher/
 │   └── locales/         # ru.json, en.json
 ├── keyboards/           # callback-данные, inline и reply клавиатуры
 ├── states/              # FSM-состояния
-├── handlers/            # start, onboarding, profile, matching, likes, common, placeholders
+├── handlers/            # start, onboarding, profile, matching, likes, matches, common
 ├── middlewares/
 │   ├── db.py            # сессия БД на каждый update
 │   └── user.py          # upsert пользователя (username, язык)
 ├── repositories/        # users, projects, likes, matches, viewed_profiles, matching
-├── services/            # бизнес-логика онбординга и матчинга
-└── utils/               # валидация, подписи профиля, Telegram-хелперы
+├── services/            # бизнес-логика онбординга, матчинга, лайков и мэтчей
+└── utils/               # валидация, карточки профилей, уведомления, Telegram-хелперы
 alembic/                 # окружение и версии миграций
 ```
 
@@ -155,3 +155,10 @@ alembic/                 # окружение и версии миграций
 «Вперёд», а также счётчик текущей анкеты. Взаимный лайк создаёт мэтч и уведомляет
 вторую сторону; дизлайк скрывает входящий лайк. Если пользователь повторно
 лайкнет после дизлайка, анкета снова появится во входящих.
+
+## Мэтчи
+
+Раздел «Мэтчи» показывает каталог взаимных лайков по одному профилю за раз с
+кнопками «Назад» и «Вперёд». У каждого профиля есть кнопка «Открыть чат» со
+ссылкой `https://t.me/<username>`; если username отсутствует, кнопка не
+показывается. Мэтчи отображаются в порядке создания.
