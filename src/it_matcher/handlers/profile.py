@@ -1,5 +1,3 @@
-from html import escape
-
 from aiogram import Router
 from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
@@ -25,62 +23,9 @@ from it_matcher.keyboards import (
 from it_matcher.repositories.projects import ProjectRepository
 from it_matcher.services import is_onboarded
 from it_matcher.states import ProfileStates
-from it_matcher.utils import normalize_url
+from it_matcher.utils import build_profile_caption, normalize_url
 
 router = Router(name="profile")
-
-
-def _truncate(text: str, limit: int) -> str:
-    if len(text) <= limit:
-        return text
-    return text[: limit - 1].rstrip() + "…"
-
-
-def build_profile_caption(
-    user: User,
-    project: Project | None,
-    translator: Translator,
-) -> str:
-    role = (
-        translator(f"onboarding.role.{user.role.value}")
-        if user.role
-        else translator("profile.empty")
-    )
-    looking_for = (
-        translator(f"onboarding.role.{user.looking_for_role.value}")
-        if user.looking_for_role
-        else translator("profile.empty")
-    )
-    visibility = (
-        translator("profile.visibility.active")
-        if user.is_active
-        else translator("profile.visibility.inactive")
-    )
-
-    lines = [f"<b>{escape(_truncate(user.name or '', 100))}</b>"]
-    if user.username:
-        lines.append(f"@{escape(_truncate(user.username, 64))}")
-    lines.extend(
-        [
-            f"{translator('profile.role')}: {role}",
-            f"{translator('profile.looking_for')}: {looking_for}",
-            f"{translator('profile.visibility')}: {visibility}",
-            "",
-            f"<b>{translator('profile.bio')}</b>",
-            escape(_truncate(user.bio or "", 250)),
-        ]
-    )
-    if project is not None:
-        lines.extend(
-            [
-                "",
-                f"<b>{translator('profile.project')}</b>",
-                escape(_truncate(project.name, 80)),
-                escape(_truncate(project.description, 150)),
-                (f"{translator('profile.project.link')}: {escape(_truncate(project.link, 100))}"),
-            ]
-        )
-    return "\n".join(lines)
 
 
 async def _edit_message(

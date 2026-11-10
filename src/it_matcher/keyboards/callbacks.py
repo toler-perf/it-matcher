@@ -15,3 +15,8 @@ class HasProjectCallback(CallbackData, prefix="has_project"):
 
 class ProfileCallback(CallbackData, prefix="profile"):
     action: str
+
+
+class MatchReactionCallback(CallbackData, prefix="match"):
+    action: str
+    target_id: int
