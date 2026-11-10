@@ -12,6 +12,7 @@ from it_matcher.keyboards import (
 )
 from it_matcher.repositories.matching import CandidateView
 from it_matcher.services import MatchesService, is_onboarded
+from it_matcher.utils import clamp_index
 from it_matcher.utils.card import send_card, send_card_to_chat
 from it_matcher.utils.telegram import safe_delete
 
@@ -65,7 +66,7 @@ async def _render_at(
         await _reply(callback, translator("matches.empty"))
         return
 
-    index = max(0, min(index, len(items) - 1))
+    index = clamp_index(index, len(items))
     candidate = items[index]
     markup = matches_keyboard(
         translator,
