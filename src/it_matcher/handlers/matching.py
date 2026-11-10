@@ -1,7 +1,4 @@
-import logging
-
-from aiogram import Bot, Router
-from aiogram.exceptions import TelegramBadRequest
+from aiogram import Router
 from aiogram.fsm.context import FSMContext
 from aiogram.types import (
     CallbackQuery,
@@ -12,52 +9,19 @@ from aiogram.types import (
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from it_matcher.db.models import User
-from it_matcher.i18n import Translator, get_translator
+from it_matcher.i18n import Translator
 from it_matcher.keyboards import (
     MatchReactionCallback,
     MenuActionFilter,
     reaction_keyboard,
 )
 from it_matcher.repositories.matching import CandidateView
-from it_matcher.services import MatchingService, ReactionOutcome, is_onboarded
-from it_matcher.utils import build_profile_caption
-from it_matcher.utils.telegram import safe_delete, safe_send_message
-
-logger = logging.getLogger(__name__)
+from it_matcher.services import MatchingService, is_onboarded
+from it_matcher.utils.card import send_card, send_card_to_chat
+from it_matcher.utils.notifications import notify_partner
+from it_matcher.utils.telegram import safe_delete
 
 router = Router(name="matching")
-
-
-def _card_payload(
-    candidate: CandidateView,
-    translator: Translator,
-) -> tuple[str, InlineKeyboardMarkup]:
-    caption = build_profile_caption(candidate.user, candidate.project, translator)
-    markup = reaction_keyboard(translator, candidate.user.tg_id)
-    return caption, markup
-
-
-async def _send_card(
-    message: Message,
-    candidate: CandidateView,
-    translator: Translator,
-) -> None:
-    caption, markup = _card_payload(candidate, translator)
-    if candidate.user.photo_file_id:
-        try:
-            await message.answer_photo(
-                candidate.user.photo_file_id,
-                caption=caption,
-                reply_markup=markup,
-            )
-            return
-        except TelegramBadRequest:
-            logger.warning(
-                "Could not send photo for user %s",
-                candidate.user.tg_id,
-                exc_info=True,
-            )
-    await message.answer(caption, reply_markup=markup)
 
 
 async def _send_card_from_callback(
@@ -65,31 +29,17 @@ async def _send_card_from_callback(
     candidate: CandidateView,
     translator: Translator,
 ) -> None:
+    markup = reaction_keyboard(translator, candidate.user.tg_id)
     if isinstance(callback.message, Message):
-        await _send_card(callback.message, candidate, translator)
-        return
-
-    bot = callback.bot
-    if bot is None:
-        return
-
-    caption, markup = _card_payload(candidate, translator)
-    if candidate.user.photo_file_id:
-        try:
-            await bot.send_photo(
-                callback.from_user.id,
-                candidate.user.photo_file_id,
-                caption=caption,
-                reply_markup=markup,
-            )
-            return
-        except TelegramBadRequest:
-            logger.warning(
-                "Could not send photo for user %s",
-                candidate.user.tg_id,
-                exc_info=True,
-            )
-    await bot.send_message(callback.from_user.id, caption, reply_markup=markup)
+        await send_card(callback.message, candidate, translator, markup)
+    elif callback.bot is not None:
+        await send_card_to_chat(
+            callback.bot,
+            callback.from_user.id,
+            candidate,
+            translator,
+            markup,
+        )
 
 
 async def _reply(
@@ -104,26 +54,6 @@ async def _reply(
             callback.from_user.id,
             text,
             reply_markup=reply_markup,
-        )
-
-
-async def _notify_partner(bot: Bot | None, outcome: ReactionOutcome) -> None:
-    if bot is None:
-        return
-
-    partner = outcome.partner
-    partner_translator = get_translator(partner.language_code)
-    if outcome.matched and outcome.match_created:
-        await safe_send_message(
-            bot,
-            partner.tg_id,
-            partner_translator("notifications.matched"),
-        )
-    elif outcome.liked and (outcome.like_created or outcome.like_reactivated):
-        await safe_send_message(
-            bot,
-            partner.tg_id,
-            partner_translator("notifications.liked"),
         )
 
 
@@ -147,7 +77,8 @@ async def start_search(
         await message.answer(translator("matching.empty"))
         return
 
-    await _send_card(message, candidate, translator)
+    markup = reaction_keyboard(translator, candidate.user.tg_id)
+    await send_card(message, candidate, translator, markup)
 
 
 @router.callback_query(MatchReactionCallback.filter())
@@ -178,7 +109,7 @@ async def react_to_candidate(
         await callback.answer(translator("matching.unavailable"), show_alert=True)
         return
 
-    await _notify_partner(callback.bot, outcome)
+    await notify_partner(callback.bot, outcome)
     await safe_delete(callback.message)
 
     candidate = await service.next_profile(db_user)

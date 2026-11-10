@@ -1,11 +1,13 @@
 from dataclasses import dataclass
 from typing import Any
 
-from sqlalchemy import func, literal_column, select, update
+from sqlalchemy import exists, func, literal_column, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
-from it_matcher.db.models import Like
+from it_matcher.db.models import Like, Project, User
+from it_matcher.repositories.matching import CandidateView
 
 
 @dataclass(slots=True)
@@ -61,3 +63,25 @@ class LikeRepository:
             )
             .values(is_dismissed=True),
         )
+
+    async def list_incoming(self, *, viewer_id: int) -> list[CandidateView]:
+        outgoing_like = aliased(Like)
+        stmt = (
+            select(User, Project)
+            .join(Like, Like.user1_id == User.tg_id)
+            .outerjoin(Project, Project.user_id == User.tg_id)
+            .where(
+                Like.user2_id == viewer_id,
+                Like.is_dismissed.is_(False),
+                User.is_active.is_(True),
+                ~exists(
+                    select(outgoing_like.id).where(
+                        outgoing_like.user1_id == viewer_id,
+                        outgoing_like.user2_id == Like.user1_id,
+                    ),
+                ),
+            )
+            .order_by(Like.created_at.asc(), Like.id.asc())
+        )
+        rows = (await self._session.execute(stmt)).all()
+        return [CandidateView(user=user, project=project) for user, project in rows]

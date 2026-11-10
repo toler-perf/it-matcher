@@ -38,6 +38,7 @@ def build_profile_caption(
     translator: Translator,
     *,
     show_username: bool = True,
+    header: str | None = None,
 ) -> str:
     role = (
         translator(f"onboarding.role.{user.role.value}")
@@ -55,7 +56,10 @@ def build_profile_caption(
         else translator("profile.visibility.inactive")
     )
 
-    lines = [f"<b>{_escaped(user.name or '', 100)}</b>"]
+    lines: list[str] = []
+    if header:
+        lines.append(header)
+    lines.append(f"<b>{_escaped(user.name or '', 100)}</b>")
     if show_username and user.username:
         lines.append(f"@{_escaped(user.username, 64)}")
     lines.extend(

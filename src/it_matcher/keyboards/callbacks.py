@@ -20,3 +20,9 @@ class ProfileCallback(CallbackData, prefix="profile"):
 class MatchReactionCallback(CallbackData, prefix="match"):
     action: str
     target_id: int
+
+
+class LikeActionCallback(CallbackData, prefix="like"):
+    action: str
+    index: int
+    target_id: int | None = None

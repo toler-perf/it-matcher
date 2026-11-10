@@ -1,3 +1,4 @@
+from it_matcher.services.likes import LikesService
 from it_matcher.services.matching import MatchingService, ReactionOutcome
 from it_matcher.services.onboarding import (
     OnboardingService,
@@ -6,6 +7,7 @@ from it_matcher.services.onboarding import (
 )
 
 __all__ = [
+    "LikesService",
     "MatchingService",
     "OnboardingService",
     "ProjectData",
