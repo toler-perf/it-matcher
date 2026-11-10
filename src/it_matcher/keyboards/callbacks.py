@@ -11,3 +11,7 @@ class RoleCallback(CallbackData, prefix="role"):
 
 class HasProjectCallback(CallbackData, prefix="has_project"):
     value: str
+
+
+class ProfileCallback(CallbackData, prefix="profile"):
+    action: str

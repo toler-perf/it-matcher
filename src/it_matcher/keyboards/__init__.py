@@ -1,6 +1,7 @@
 from it_matcher.keyboards.callbacks import (
     HasProjectCallback,
     LanguageCallback,
+    ProfileCallback,
     RoleCallback,
 )
 from it_matcher.keyboards.inline import (
@@ -13,15 +14,19 @@ from it_matcher.keyboards.main import (
     main_menu_keyboard,
     resolve_menu_action,
 )
+from it_matcher.keyboards.profile import edit_menu_keyboard, profile_keyboard
 
 __all__ = [
     "HasProjectCallback",
     "LanguageCallback",
     "MenuActionFilter",
+    "ProfileCallback",
     "RoleCallback",
+    "edit_menu_keyboard",
     "has_project_keyboard",
     "language_keyboard",
     "main_menu_keyboard",
+    "profile_keyboard",
     "resolve_menu_action",
     "role_keyboard",
 ]

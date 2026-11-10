@@ -1,4 +1,4 @@
-from sqlalchemy import delete
+from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -40,3 +40,9 @@ class ProjectRepository:
 
     async def delete_for_user(self, user_id: int) -> None:
         await self._session.execute(delete(Project).where(Project.user_id == user_id))
+
+    async def get_by_user(self, user_id: int) -> Project | None:
+        result = await self._session.execute(
+            select(Project).where(Project.user_id == user_id),
+        )
+        return result.scalar_one_or_none()
