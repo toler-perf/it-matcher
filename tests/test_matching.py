@@ -1,5 +1,6 @@
 from collections.abc import Awaitable, Callable
 
+import pytest
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -14,31 +15,50 @@ UserFactory = Callable[..., Awaitable[User]]
 ProjectFactory = Callable[..., Awaitable[Project]]
 
 
-async def test_next_profile_selects_complementary_project_status(
+async def test_next_profile_joins_project_for_candidate(
     session: AsyncSession,
     user_factory: UserFactory,
     project_factory: ProjectFactory,
 ) -> None:
     viewer = await user_factory(has_project=False)
-    compatible = await user_factory(
+    candidate = await user_factory(
         has_project=True,
         role=Role.INFLUENCER,
         looking_for_role=Role.IT_SPECIALIST,
     )
-    incompatible = await user_factory(
-        has_project=False,
-        role=Role.INFLUENCER,
-        looking_for_role=Role.IT_SPECIALIST,
-    )
-    project = await project_factory(compatible)
+    project = await project_factory(candidate)
 
     result = await MatchingService(session).next_profile(viewer)
 
     assert result is not None
-    assert result.user.tg_id == compatible.tg_id
-    assert result.user.tg_id != incompatible.tg_id
+    assert result.user.tg_id == candidate.tg_id
     assert result.project is not None
     assert result.project.id == project.id
+
+
+@pytest.mark.parametrize("viewer_has_project", [True, False])
+async def test_next_profile_ignores_project_status(
+    session: AsyncSession,
+    user_factory: UserFactory,
+    viewer_has_project: bool,
+) -> None:
+    viewer = await user_factory(has_project=viewer_has_project)
+    same_status = await user_factory(
+        has_project=viewer_has_project,
+        role=Role.INFLUENCER,
+        looking_for_role=Role.IT_SPECIALIST,
+    )
+    opposite_status = await user_factory(
+        has_project=not viewer_has_project,
+        role=Role.INFLUENCER,
+        looking_for_role=Role.IT_SPECIALIST,
+    )
+
+    result = await MatchingService(session).next_profile(viewer)
+
+    assert result is not None
+    assert result.user.tg_id == same_status.tg_id
+    assert result.user.tg_id != opposite_status.tg_id
 
 
 async def test_next_profile_allows_candidate_without_project(
@@ -149,8 +169,8 @@ async def test_next_profile_returns_none_without_candidates(
     viewer = await user_factory(has_project=False)
     await user_factory(
         has_project=False,
-        role=Role.INFLUENCER,
-        looking_for_role=Role.IT_SPECIALIST,
+        role=Role.IT_SPECIALIST,
+        looking_for_role=Role.INFLUENCER,
     )
 
     result = await MatchingService(session).next_profile(viewer)

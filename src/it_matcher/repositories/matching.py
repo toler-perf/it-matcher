@@ -33,7 +33,6 @@ class MatchingRepository:
             .where(
                 User.tg_id != viewer.tg_id,
                 User.is_active.is_(True),
-                User.has_project == (not viewer.has_project),
                 User.role == viewer.looking_for_role,
                 User.looking_for_role == viewer.role,
                 User.name.is_not(None),
