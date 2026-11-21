@@ -45,11 +45,6 @@ def build_profile_caption(
         if user.role
         else translator("profile.empty")
     )
-    looking_for = (
-        translator(f"onboarding.role.{user.looking_for_role.value}")
-        if user.looking_for_role
-        else translator("profile.empty")
-    )
     visibility = (
         translator("profile.visibility.active")
         if user.is_active
@@ -65,7 +60,6 @@ def build_profile_caption(
     lines.extend(
         [
             f"{translator('profile.role')}: {role}",
-            f"{translator('profile.looking_for')}: {looking_for}",
             f"{translator('profile.visibility')}: {visibility}",
             "",
             f"<b>{translator('profile.bio')}</b>",

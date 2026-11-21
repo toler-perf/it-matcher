@@ -79,17 +79,12 @@ async def test_next_profile_allows_candidate_without_project(
     assert result.project is None
 
 
-async def test_next_profile_requires_mutual_role_compatibility(
+async def test_next_profile_ignores_roles(
     session: AsyncSession,
     user_factory: UserFactory,
 ) -> None:
     viewer = await user_factory(has_project=False)
-    compatible = await user_factory(
-        has_project=True,
-        role=Role.INFLUENCER,
-        looking_for_role=Role.IT_SPECIALIST,
-    )
-    wrong_roles = await user_factory(
+    candidate = await user_factory(
         has_project=True,
         role=Role.IT_SPECIALIST,
         looking_for_role=Role.INFLUENCER,
@@ -98,8 +93,24 @@ async def test_next_profile_requires_mutual_role_compatibility(
     result = await MatchingService(session).next_profile(viewer)
 
     assert result is not None
-    assert result.user.tg_id == compatible.tg_id
-    assert result.user.tg_id != wrong_roles.tg_id
+    assert result.user.tg_id == candidate.tg_id
+
+
+async def test_next_profile_allows_viewer_without_looking_for_role(
+    session: AsyncSession,
+    user_factory: UserFactory,
+) -> None:
+    viewer = await user_factory(has_project=False, looking_for_role=None)
+    candidate = await user_factory(
+        has_project=True,
+        role=Role.INFLUENCER,
+        looking_for_role=None,
+    )
+
+    result = await MatchingService(session).next_profile(viewer)
+
+    assert result is not None
+    assert result.user.tg_id == candidate.tg_id
 
 
 async def test_next_profile_skips_inactive_and_viewed_candidates(
@@ -167,11 +178,6 @@ async def test_next_profile_returns_none_without_candidates(
     user_factory: UserFactory,
 ) -> None:
     viewer = await user_factory(has_project=False)
-    await user_factory(
-        has_project=False,
-        role=Role.IT_SPECIALIST,
-        looking_for_role=Role.INFLUENCER,
-    )
 
     result = await MatchingService(session).next_profile(viewer)
 

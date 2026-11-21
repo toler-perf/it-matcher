@@ -11,4 +11,3 @@ class OnboardingStates(StatesGroup):
     project_name = State()
     project_description = State()
     project_link = State()
-    looking_for_role = State()

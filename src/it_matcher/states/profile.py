@@ -6,7 +6,6 @@ class ProfileStates(StatesGroup):
     photo = State()
     bio = State()
     role = State()
-    looking_for_role = State()
     project_name = State()
     project_description = State()
     project_link = State()

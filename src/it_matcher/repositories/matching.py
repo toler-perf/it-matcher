@@ -17,11 +17,7 @@ class MatchingRepository:
         self._session = session
 
     async def find_candidate(self, viewer: User) -> CandidateView | None:
-        if (
-            viewer.has_project is None
-            or viewer.role is None
-            or viewer.looking_for_role is None
-        ):
+        if viewer.has_project is None or viewer.role is None:
             return None
 
         viewed_ids = select(ViewedProfile.viewed_id).where(
@@ -33,8 +29,6 @@ class MatchingRepository:
             .where(
                 User.tg_id != viewer.tg_id,
                 User.is_active.is_(True),
-                User.role == viewer.looking_for_role,
-                User.looking_for_role == viewer.role,
                 User.name.is_not(None),
                 User.photo_file_id.is_not(None),
                 User.bio.is_not(None),

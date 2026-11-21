@@ -20,7 +20,6 @@ def is_onboarded(user: User) -> bool:
         and user.photo_file_id is not None
         and user.bio is not None
         and user.role is not None
-        and user.looking_for_role is not None
         and user.has_project is not None
     )
 
@@ -38,7 +37,6 @@ class OnboardingService:
         bio: str,
         role: Role,
         has_project: bool,
-        looking_for_role: Role,
         project: ProjectData | None,
     ) -> None:
         user.name = name
@@ -46,7 +44,6 @@ class OnboardingService:
         user.bio = bio
         user.role = role
         user.has_project = has_project
-        user.looking_for_role = looking_for_role
         user.is_active = True
 
         if project is not None:

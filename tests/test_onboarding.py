@@ -3,11 +3,19 @@ from collections.abc import Awaitable, Callable
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from it_matcher.db.enums import Role
+from it_matcher.db.enums import Language, Role
 from it_matcher.db.models import Project, User
+from it_matcher.i18n import get_translator
 from it_matcher.repositories.projects import ProjectRepository
 from it_matcher.services import OnboardingService, ProjectData, is_onboarded
-from it_matcher.utils import normalize_url
+from it_matcher.utils import (
+    MAX_LINK_LENGTH,
+    InputValidationError,
+    normalize_url,
+    parse_project_link,
+    require_text,
+    validation_error_text,
+)
 
 UserFactory = Callable[..., Awaitable[User]]
 ProjectFactory = Callable[..., Awaitable[Project]]
@@ -30,11 +38,18 @@ async def test_is_onboarded_requires_every_profile_field(
         "photo_file_id",
         "bio",
         "role",
-        "looking_for_role",
         "has_project",
     ):
         incomplete = await user_factory(**{field: None})
         assert is_onboarded(incomplete) is False
+
+
+async def test_is_onboarded_does_not_require_looking_for_role(
+    user_factory: UserFactory,
+) -> None:
+    user = await user_factory(looking_for_role=None)
+
+    assert is_onboarded(user) is True
 
 
 async def test_complete_persists_profile_and_project(
@@ -50,7 +65,6 @@ async def test_complete_persists_profile_and_project(
         bio="Backend developer looking for a project",
         role=Role.IT_SPECIALIST,
         has_project=True,
-        looking_for_role=Role.INFLUENCER,
         project=PROJECT,
     )
 
@@ -58,7 +72,6 @@ async def test_complete_persists_profile_and_project(
     assert user.photo_file_id == "photo-file-id"
     assert user.bio == "Backend developer looking for a project"
     assert user.role is Role.IT_SPECIALIST
-    assert user.looking_for_role is Role.INFLUENCER
     assert user.has_project is True
     assert user.is_active is True
 
@@ -84,7 +97,6 @@ async def test_complete_updates_existing_project_in_place(
         bio="Bio",
         role=Role.IT_SPECIALIST,
         has_project=True,
-        looking_for_role=Role.INFLUENCER,
         project=PROJECT,
     )
 
@@ -109,7 +121,6 @@ async def test_complete_without_project_removes_existing_project(
         bio="Bio",
         role=Role.IT_SPECIALIST,
         has_project=False,
-        looking_for_role=Role.INFLUENCER,
         project=None,
     )
 
@@ -130,7 +141,74 @@ async def test_complete_without_project_removes_existing_project(
         ("ftp://example.com", None),
         ("https://", None),
         ("https://nodot", None),
+        ("https://..", None),
+        ("https://.com", None),
+        ("https://example..com", None),
+        ("https://a.", None),
+        ("https://-example.com", None),
+        ("https://example.com:notaport", None),
+        ("https://example.com/a b", None),
+        ("https://" + "a" * (MAX_LINK_LENGTH + 1) + ".com", None),
     ],
 )
 def test_normalize_url(raw: str, expected: str | None) -> None:
     assert normalize_url(raw) == expected
+
+
+@pytest.mark.parametrize(
+    ("raw", "reason"),
+    [
+        ("", "empty"),
+        ("https://example.com/a b", "whitespace"),
+        ("ftp://example.com", "bad_scheme"),
+        ("https://", "missing_host"),
+        ("https://example..com", "bad_host"),
+        ("https://[::1", "bad_host"),
+        ("https://example.com:notaport", "bad_host"),
+        ("https://" + "a" * (MAX_LINK_LENGTH + 1) + ".com", "too_long"),
+    ],
+)
+def test_parse_project_link_reports_reason(raw: str, reason: str) -> None:
+    with pytest.raises(InputValidationError) as exc_info:
+        parse_project_link(raw)
+
+    assert exc_info.value.field == "project_link"
+    assert exc_info.value.reason == reason
+
+
+def test_parse_project_link_accepts_exact_limit() -> None:
+    link = "https://example.com/" + "a" * (MAX_LINK_LENGTH - len("https://example.com/"))
+
+    assert parse_project_link(link) == link
+
+
+@pytest.mark.parametrize(
+    ("raw", "field", "max_len", "reason"),
+    [
+        ("", "name", 100, "empty"),
+        ("x" * 101, "name", 100, "too_long"),
+        ("y" * 501, "bio", 500, "too_long"),
+    ],
+)
+def test_require_text_reports_reason(
+    raw: str,
+    field: str,
+    max_len: int,
+    reason: str,
+) -> None:
+    with pytest.raises(InputValidationError) as exc_info:
+        require_text(raw, field, min_len=1, max_len=max_len)
+
+    assert exc_info.value.field == field
+    assert exc_info.value.reason == reason
+    assert exc_info.value.limit == (None if reason == "empty" else max_len)
+
+
+def test_validation_error_text_is_localized() -> None:
+    error = InputValidationError("project_link", "bad_host")
+    translator = get_translator(Language.RU)
+
+    text = validation_error_text(translator, error)
+
+    assert "Некорректное доменное имя." in text
+    assert "Введите корректную ссылку" in text

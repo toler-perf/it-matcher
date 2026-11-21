@@ -42,10 +42,6 @@ def edit_menu_keyboard(
         text=translator("profile.edit.role"),
         callback_data=ProfileCallback(action="edit_role"),
     )
-    builder.button(
-        text=translator("profile.edit.looking_for"),
-        callback_data=ProfileCallback(action="edit_looking_for"),
-    )
     project_key = "profile.edit.project" if has_project else "profile.edit.project_add"
     project_action = "edit_project" if has_project else "project_add"
     builder.button(

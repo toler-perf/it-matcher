@@ -17,6 +17,10 @@ class ProfileCallback(CallbackData, prefix="profile"):
     action: str
 
 
+class FlowCallback(CallbackData, prefix="flow"):
+    action: str
+
+
 class MatchReactionCallback(CallbackData, prefix="match"):
     action: str
     target_id: int
